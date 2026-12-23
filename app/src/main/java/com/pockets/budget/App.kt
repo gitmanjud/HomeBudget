@@ -61,7 +61,7 @@ class MainActivity : ComponentActivity() {
             // Rebuild every screen when the language changes.
             val language = model.state.settings.language
             Lang.current = language
-            key(language) { PocketsTheme { PocketsRoot(model) } }
+            key(language) { PocketsTheme(model.state.settings.color) { PocketsRoot(model) } }
         }
     }
 
@@ -141,7 +141,7 @@ class BudgetViewModel(app: Application) : AndroidViewModel(app) {
         if (!state.settings.warn) return
         state.statuses().filter { it.usedPercent >= 80 && (before[it.pocket.id] ?: 0) < 80 }.forEach {
             val text = if (it.left < 0) tr("{} over budget", rupees(-it.left)) else tr("{} left for {} days", rupees(it.left), state.daysLeft(today))
-            notify(getApplication(), it.pocket.id.toInt(), tr("{} is {}% used", tr(it.pocket.name), it.usedPercent), text)
+            notify(getApplication(), state.settings.color, it.pocket.id.toInt(), tr("{} is {}% used", tr(it.pocket.name), it.usedPercent), text)
         }
     }
 }
@@ -150,12 +150,12 @@ fun canNotify(context: Context): Boolean =
     (Build.VERSION.SDK_INT < 33 || ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) ==
         PackageManager.PERMISSION_GRANTED) && NotificationManagerCompat.from(context).areNotificationsEnabled()
 
-private fun notify(context: Context, id: Int, title: String, text: String) {
+private fun notify(context: Context, color: AppColor, id: Int, title: String, text: String) {
     if (!canNotify(context)) return
     val open = PendingIntent.getActivity(
         context, 0, Intent(context, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
     )
-    val n = NotificationCompat.Builder(context, CHANNEL).setSmallIcon(R.drawable.ic_stat).setColor(0xFFD6336C.toInt())
+    val n = NotificationCompat.Builder(context, CHANNEL).setSmallIcon(R.drawable.ic_stat).setColor(color.argb.toInt())
         .setContentTitle(title).setContentText(text).setContentIntent(open).setAutoCancel(true).build()
     try {
         NotificationManagerCompat.from(context).notify(id, n)
@@ -204,7 +204,7 @@ object DateAlarm {
     }
 
     /** Shows today's reminders once, even if this runs again after a restart. */
-    fun notifyDue(context: Context, reminders: List<DateReminder>) {
+    fun notifyDue(context: Context, color: AppColor, reminders: List<DateReminder>) {
         if (!canNotify(context)) return
         val today = LocalDate.now()
         val now = LocalTime.now()
@@ -212,7 +212,7 @@ object DateAlarm {
         fun stamp(r: DateReminder) = today.toEpochDay() * 1440 + r.minutes
         val shown = context.getSharedPreferences("shown", Context.MODE_PRIVATE)
         reminders.filter { it.notifiesOn(today) && now >= it.time && shown.getLong("${it.id}", 0) != stamp(it) }.forEach {
-            notify(context, 100_000 + it.id.toInt(), it.name, tr("Finishes {}", tr(it.whenText(today))))
+            notify(context, color, 100_000 + it.id.toInt(), it.name, tr("Finishes {}", tr(it.whenText(today))))
             shown.edit().putLong("${it.id}", stamp(it)).apply()
         }
     }
@@ -224,13 +224,13 @@ class ReminderReceiver : BroadcastReceiver() {
         Lang.current = state.settings.language
         if (intent.action != Reminder.FIRE) {
             // The date alarm went off, or the phone restarted and may have missed it.
-            DateAlarm.notifyDue(context, state.reminders)
+            DateAlarm.notifyDue(context, state.settings.color, state.reminders)
             DateAlarm.schedule(context, state.reminders)
             if (intent.action == DateAlarm.FIRE) return
         }
         if (!state.settings.reminder) return
         if (intent.action == Reminder.FIRE) {
-            notify(context, 9000, tr("Did you spend anything today?"), tr("Add it now so your pockets stay right."))
+            notify(context, state.settings.color, 9000, tr("Did you spend anything today?"), tr("Add it now so your pockets stay right."))
         }
         Reminder.schedule(context, true, state.settings.reminderAt)
     }

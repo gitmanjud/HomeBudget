@@ -77,7 +77,9 @@ fun PocketsRoot(model: BudgetViewModel) {
         Modifier.background(PageBrush), containerColor = Color.Transparent, contentColor = C.ink,
         snackbarHost = { SnackbarHost(snackbar) },
         bottomBar = {
-            if (!fullScreen) BottomBar(route, ::tab) { open("add:" + route.substringAfter("pocket:", "0")) }
+            if (!fullScreen) BottomBar(route, ::tab) {
+                if (s.pockets.isEmpty()) { tab("home"); say("Add a pocket first") } else open("add:" + route.substringAfter("pocket:", "0"))
+            }
         },
     ) { padding ->
         AnimatedContent(
@@ -217,7 +219,7 @@ private fun BottomBar(route: String, onTab: (String) -> Unit, onAdd: () -> Unit)
             Tab("Report", Icons.Rounded.BarChart, route == "report") { onTab("report") }
         }
         Box(
-            Modifier.size(66.dp).soft(CircleShape, 10.dp).background(Color.White, CircleShape).padding(4.dp).clip(CircleShape).background(PinkBrush)
+            Modifier.size(66.dp).soft(CircleShape, 10.dp).background(Color.White, CircleShape).padding(4.dp).clip(CircleShape).background(AccentBrush)
                 .clickable(role = Role.Button, onClick = onAdd).semantics { contentDescription = tr("Add expense") },
             Alignment.Center,
         ) { Icon(Icons.Rounded.Add, null, Modifier.size(32.dp), tint = Color.White) }

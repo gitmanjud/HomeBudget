@@ -55,20 +55,6 @@ fun BudgetState.withPayMonth(start: Long): BudgetState {
     return copy(payRows = payRows + new, nextId = next)
 }
 
-/** Fills the list the first time, with the family's own payments. */
-fun BudgetState.withFirstPayList(): BudgetState {
-    if (payReady) return this
-    var next = nextId
-    val plans = listOf(
-        PayPlan(next++, "Rent", "home", 0, 7000), PayPlan(next++, "Ani", "person", 2, 23000),
-        PayPlan(next++, "Gadi", "car", 4, 23000), PayPlan(next++, "Rahul", "person", 5, 2000),
-        PayPlan(next++, "Utility", "power", 1, 3000), PayPlan(next++, "EMI", "bank", 4, 22000),
-        PayPlan(next++, "Gangu", "person", 3, 80), PayPlan(next++, "Loan", "bank", 0, 23000),
-        PayPlan(next++, "Dress", "clothes", 2, 3000), PayPlan(next++, "Gym", "gym", 5, 3000),
-    )
-    return copy(payPlans = payPlans + plans, payReady = true, nextId = next).withPayMonth(current.start)
-}
-
 fun BudgetState.withPaid(id: Long, day: Long, method: PayMethod, amount: Long? = null): BudgetState {
     val s = withUnpaid(id)
     val row = s.payRows.find { it.id == id } ?: return this

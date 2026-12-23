@@ -8,6 +8,16 @@ import kotlin.math.abs
 
 enum class PayMethod(val label: String) { CASH("Cash"), UPI("UPI"), CARD("Card") }
 
+/** The app's main colour, chosen in Settings. Names are saved, so never rename one. */
+enum class AppColor(val label: String, val argb: Long) {
+    PINK("Pink", 0xFFD6336C),
+    PURPLE("Purple", 0xFF7C4DDB),
+    BLUE("Blue", 0xFF1F6FC4),
+    TEAL("Teal", 0xFF0B7A6F),
+    ORANGE("Orange", 0xFFC2540A),
+    GREY("Grey", 0xFF546378),
+}
+
 /** What happens to unspent money when a budget month closes. */
 enum class Leftover(val label: String) {
     CARRY("Next month"),
@@ -139,6 +149,7 @@ data class Settings(
     /** Daily reminder time, in minutes after midnight. */
     val reminderAt: Int = 21 * 60,
     val language: Language = Language.EN,
+    val color: AppColor = AppColor.PINK,
 )
 
 data class PocketStatus(val pocket: Pocket, val available: Long, val spent: Long) {
@@ -175,8 +186,6 @@ data class BudgetState(
     val income: List<MoneyEntry> = emptyList(),
     /** Payments made on the Loans page. */
     val loanPays: List<LoanPay> = emptyList(),
-    /** True once the To pay list has been filled the first time. */
-    val payReady: Boolean = false,
     val settings: Settings = Settings(),
     val nextId: Long = 100,
 ) {
@@ -259,7 +268,7 @@ data class BudgetState(
             val start = LocalDate.ofEpochDay(s.current.end + 1)
             s = s.copy(periods = s.periods + s.periodFor(start.toEpochDay(), periodEnd(start, s.settings.startDay))).withPayMonth(start.toEpochDay())
         }
-        s = s.withBoxIfNeeded().withFirstPayList()
+        s = s.withBoxIfNeeded()
         val active = s.pockets.map { it.id }.toSet()
         while (true) {
             val due = s.expenses.firstOrNull {
@@ -372,16 +381,12 @@ data class BudgetState(
     }
 
     companion object {
+        /** A new install starts empty; the family adds its own pockets. */
         fun initial(today: LocalDate): BudgetState {
-            val pockets = listOf(
-                Pocket(1, "Groceries", "cart", 0, 6000),
-                Pocket(2, "Emergency", "shield", 1, 10000),
-                Pocket(3, "Personal", "heart", 2, 2500),
-            )
             val start = today.withDayOfMonth(1)
             return BudgetState(
-                pockets = pockets,
-                periods = listOf(Period(start.toEpochDay(), periodEnd(start, 1), pockets.associate { it.id to it.budget }, Leftover.CARRY)),
+                pockets = emptyList(),
+                periods = listOf(Period(start.toEpochDay(), periodEnd(start, 1), emptyMap(), Leftover.CARRY)),
             )
         }
     }

@@ -142,7 +142,7 @@ fun rememberVoice(onMessage: (String) -> Unit, onHeard: (List<String>) -> Unit):
 @Composable
 private fun MicKey(modifier: Modifier, onClick: () -> Unit) =
     Key(modifier, "Speak the amount", quiet = true, onClick = onClick) {
-        Box(Modifier.size(40.dp).background(PinkBrush, CircleShape), Alignment.Center) { Icon(Icons.Rounded.Mic, null, Modifier.size(21.dp), tint = Color.White) }
+        Box(Modifier.size(40.dp).background(AccentBrush, CircleShape), Alignment.Center) { Icon(Icons.Rounded.Mic, null, Modifier.size(21.dp), tint = Color.White) }
     }
 
 /** Closes the keyboard so the number pad comes back. */
@@ -153,7 +153,7 @@ private fun rememberHideKeyboard(): () -> Unit {
     return { focus.clearFocus(); keyboard?.hide() }
 }
 
-/** A white note box with a pink mic. */
+/** A white note box with a mic. */
 @Composable
 private fun NoteField(value: String, onChange: (String) -> Unit, hint: String, onDone: () -> Unit, onMic: (() -> Unit)?) {
     val shape = RoundedCornerShape(18.dp)
@@ -174,7 +174,7 @@ private fun NoteField(value: String, onChange: (String) -> Unit, hint: String, o
 
 @Composable
 fun MicButton(size: Dp, name: String, onClick: () -> Unit) = Box(
-    Modifier.size(size).clip(CircleShape).background(PinkBrush).clickable(role = Role.Button, onClick = onClick)
+    Modifier.size(size).clip(CircleShape).background(AccentBrush).clickable(role = Role.Button, onClick = onClick)
         .semantics { contentDescription = tr(name) },
     Alignment.Center,
 ) { Icon(Icons.Rounded.Mic, null, Modifier.size(size * 0.52f), tint = Color.White) }
@@ -211,9 +211,9 @@ fun MoneyScreen(
     val noteVoice = rememberVoice(onMessage) { heard -> heard.firstOrNull()?.let { note = it.take(60).replaceFirstChar { c -> c.uppercase() } } }
     val picked = boxes.find { it.id == box }
     val brush = when {
-        spendOnly -> picked?.let { hueOf(it).brush() } ?: PinkBrush
+        spendOnly -> picked?.let { hueOf(it).brush() } ?: AccentBrush
         adding -> GreenBrush
-        else -> PinkBrush
+        else -> AccentBrush
     }
 
     Column(Modifier.fillMaxSize().imePadding()) {
@@ -303,7 +303,7 @@ fun AddScreen(
     val pocket = choices.find { it.id == pocketId }
 
     Column(Modifier.fillMaxSize().imePadding()) {
-        ColorHeader(PinkBrush) {
+        ColorHeader(AccentBrush) {
             TopBar(if (old == null) "Spend" else "Edit", close = true, onHeader = true, onBack = onClose) {
                 if (old != null) CircleButton(Icons.Rounded.DeleteOutline, "Delete expense", onHeader = true) { onDelete(old.id) }
             }
@@ -457,6 +457,8 @@ fun SettingsScreen(s: BudgetState, onBack: () -> Unit, onMessage: (String) -> Un
                     PinkSwitch(settings.warn)
                 }
                 HorizontalDivider(color = C.line.copy(alpha = 0.6f))
+                ColorRow(settings.color) { onSave(settings.copy(color = it)) }
+                HorizontalDivider(color = C.line.copy(alpha = 0.6f))
                 val at = LocalTime.of(settings.reminderAt / 60, settings.reminderAt % 60)
                 SettingRow(Icons.Rounded.Alarm, C.accent, C.accentSoft, "Reminder", { remind(!settings.reminder) }) {
                     if (settings.reminder) T(
@@ -511,6 +513,30 @@ private fun SettingRow(
     Box(Modifier.size(42.dp).background(soft, RoundedCornerShape(14.dp)), Alignment.Center) { Icon(icon, null, Modifier.size(22.dp), tint = ink) }
     T(title, 16.sp, 600, modifier = Modifier.weight(1f), maxLines = 1)
     end()
+}
+
+/** The app's main colour: a title with one round choice for each colour. */
+@Composable
+private fun ColorRow(color: AppColor, onPick: (AppColor) -> Unit) = Column(Modifier.padding(horizontal = 16.dp, vertical = 10.dp)) {
+    Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(14.dp), Alignment.CenterVertically) {
+        Box(Modifier.size(42.dp).background(C.accentSoft, RoundedCornerShape(14.dp)), Alignment.Center) { Icon(Icons.Rounded.ColorLens, null, Modifier.size(22.dp), tint = C.accent) }
+        T("App colour", 16.sp, 600, modifier = Modifier.weight(1f), maxLines = 1)
+        T(color.label, 16.sp, 800, C.accent, maxLines = 1)
+    }
+    Row(Modifier.fillMaxWidth().padding(top = 6.dp)) {
+        AppColor.entries.forEach { c ->
+            val on = c == color
+            Box(
+                Modifier.weight(1f).height(48.dp).clip(CircleShape).selectable(on, role = Role.RadioButton) { if (!on) onPick(c) }
+                    .semantics { contentDescription = tr(c.label) },
+                Alignment.Center,
+            ) {
+                Box(Modifier.size(38.dp).background(Color(c.argb), CircleShape), Alignment.Center) {
+                    if (on) Icon(Icons.Rounded.Check, null, Modifier.size(22.dp), tint = Color.White)
+                }
+            }
+        }
+    }
 }
 
 @Composable
@@ -639,7 +665,7 @@ fun VoiceSheet(
                 T("I didn't hear an amount. Try \"Groceries 450 vegetables\".", 15.sp, 600, C.over, align = TextAlign.Center, modifier = Modifier.fillMaxWidth())
             } else {
                 T((if (moneyIn) "+" else "−") + rupees(amount), 48.sp, 800, if (moneyIn) C.good else C.accentInk, align = TextAlign.Center, modifier = Modifier.fillMaxWidth(), maxLines = 1, tabular = true)
-                if (!oneWay) Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(Color(0xFFFFF0F5)).padding(4.dp)) {
+                if (!oneWay) Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(C.ground).padding(4.dp)) {
                     listOf(true, false).forEach { on ->
                         val picked = adding == on
                         Box(

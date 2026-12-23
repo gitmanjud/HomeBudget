@@ -59,7 +59,7 @@ fun HubTile(label: String, amount: Long, icon: ImageVector, ink: Color, brush: B
 @Composable
 fun SavingsTile(s: BudgetState, modifier: Modifier, onClick: () -> Unit) = HubTile(
     tr("Savings"), s.savings, Icons.Rounded.Savings, C.accentInk,
-    Brush.linearGradient(listOf(Color(0xFFFFE3EC), Color(0xFFFFC9DB))), modifier, onClick,
+    Brush.linearGradient(listOf(C.accentSoft, lerp(C.accentSoft, C.accent, 0.15f))), modifier, onClick,
 )
 
 @Composable
@@ -152,7 +152,7 @@ fun BoxScreen(
         BigHeader(box, lines.sumOf { it.amount }, null, onBack) { editing = true }
         Row(Modifier.fillMaxWidth().offset(y = (-38).dp), Arrangement.spacedBy(36.dp, Alignment.CenterHorizontally)) {
             RoundAction(Icons.Rounded.Add, tr("Add"), GreenBrush, C.good) { onAdd(true) }
-            RoundAction(Icons.Rounded.Remove, tr("Withdraw"), PinkBrush, C.accent) { onAdd(false) }
+            RoundAction(Icons.Rounded.Remove, tr("Withdraw"), AccentBrush, C.accent) { onAdd(false) }
         }
         Column(Modifier.offset(y = (-26).dp).padding(horizontal = 20.dp), Arrangement.spacedBy(10.dp)) {
             lines.groupBy { it.date().withDayOfMonth(1) }.forEach { (month, items) ->

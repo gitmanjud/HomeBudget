@@ -49,6 +49,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.pockets.budget.AppColor
 import com.pockets.budget.Pocket
 import com.pockets.budget.R
 import com.pockets.budget.rupees
@@ -61,7 +62,8 @@ class Hue(val solid: Color, val soft: Color, val ink: Color)
 class Palette(
     val ground: Color, val card: Color, val line: Color, val track: Color,
     val ink: Color, val muted: Color, val accent: Color, val accentInk: Color, val accentSoft: Color, val onAccent: Color,
-    val heroTop: Color, val heroBottom: Color, val heroInk: Color,
+    /** Light to full colour, for headers and buttons; the Home card; and the page behind everything. */
+    val brush: Brush, val hero: Brush, val page: Brush,
     val warnSoft: Color, val warnInk: Color, val over: Color,
     val hues: List<Hue>,
     /** Money coming in. */
@@ -71,18 +73,50 @@ class Palette(
 private fun hue(solid: Long, soft: Long, ink: Long) = Hue(Color(solid), Color(soft), Color(ink))
 
 // Hue order is checked for colour-blind separation between neighbours; keep it when adding colours.
+private val Hues = listOf(
+    hue(0xFFD6336C, 0xFFFFE3EC, 0xFFA61E4D), hue(0xFFD9730D, 0xFFFFEBD6, 0xFF8A4300),
+    hue(0xFF7C4DDB, 0xFFEFE7FD, 0xFF5A31AE), hue(0xFF8A6A00, 0xFFF8EFCF, 0xFF6A5100),
+    hue(0xFF1F6FC4, 0xFFE0EDFA, 0xFF15538F), hue(0xFF0E8A7D, 0xFFDCF3F0, 0xFF0A655C),
+)
+
 private val Pink = Palette(
     ground = Color(0xFFFFF5F8), card = Color.White, line = Color(0xFFF6D9E3), track = Color(0xFFFBE3EB),
     ink = Color(0xFF3B1F2B), muted = Color(0xFF7D5A68),
     accent = Color(0xFFD6336C), accentInk = Color(0xFFA61E4D), accentSoft = Color(0xFFFFE3EC), onAccent = Color.White,
-    heroTop = Color(0xFFFFDDE8), heroBottom = Color(0xFFFFC3D7), heroInk = Color(0xFF7A1238),
+    brush = Brush.linearGradient(listOf(Color(0xFFFF7EB3), Color(0xFFD6336C))),
+    hero = Brush.linearGradient(listOf(Color(0xFFFF7EB3), Color(0xFFE64C8A), Color(0xFFC2185B))),
+    page = Brush.verticalGradient(listOf(Color(0xFFFFEEF5), Color(0xFFFFF8FB), Color.White)),
     warnSoft = Color(0xFFFFEBD6), warnInk = Color(0xFF8A4300), over = Color(0xFFB42318),
-    hues = listOf(
-        hue(0xFFD6336C, 0xFFFFE3EC, 0xFFA61E4D), hue(0xFFD9730D, 0xFFFFEBD6, 0xFF8A4300),
-        hue(0xFF7C4DDB, 0xFFEFE7FD, 0xFF5A31AE), hue(0xFF8A6A00, 0xFFF8EFCF, 0xFF6A5100),
-        hue(0xFF1F6FC4, 0xFFE0EDFA, 0xFF15538F), hue(0xFF0E8A7D, 0xFFDCF3F0, 0xFF0A655C),
-    ),
+    hues = Hues,
 )
+
+/** The other colours: everything is mixed from the main colour, its dark text shade and its soft background. */
+private fun palette(color: AppColor, inkOn: Long, softBack: Long): Palette {
+    val accent = Color(color.argb)
+    val dark = Color(inkOn)
+    val soft = Color(softBack)
+    val light = lerp(accent, Color.White, 0.3f)
+    return Palette(
+        ground = lerp(Color.White, soft, 0.4f), card = Color.White, line = lerp(soft, accent, 0.1f), track = lerp(soft, accent, 0.04f),
+        ink = lerp(Color(0xFF1C1C22), dark, 0.25f), muted = lerp(Color(0xFF66666F), dark, 0.2f),
+        accent = accent, accentInk = dark, accentSoft = soft, onAccent = Color.White,
+        brush = Brush.linearGradient(listOf(light, accent)),
+        hero = Brush.linearGradient(listOf(light, accent, dark)),
+        page = Brush.verticalGradient(listOf(lerp(Color.White, soft, 0.7f), lerp(Color.White, soft, 0.25f), Color.White)),
+        warnSoft = Pink.warnSoft, warnInk = Pink.warnInk, over = Pink.over, hues = Hues,
+    )
+}
+
+private val Palettes: Map<AppColor, Palette> = AppColor.entries.associateWith {
+    when (it) {
+        AppColor.PINK -> Pink
+        AppColor.PURPLE -> palette(it, 0xFF5A31AE, 0xFFEFE7FD)
+        AppColor.BLUE -> palette(it, 0xFF15538F, 0xFFE0EDFA)
+        AppColor.TEAL -> palette(it, 0xFF0A5A52, 0xFFDCF3F0)
+        AppColor.ORANGE -> palette(it, 0xFF8A3A05, 0xFFFFEBD6)
+        AppColor.GREY -> palette(it, 0xFF364253, 0xFFE7ECF2)
+    }
+}
 private val LocalPalette = staticCompositionLocalOf { Pink }
 val C: Palette @Composable @ReadOnlyComposable get() = LocalPalette.current
 
@@ -96,7 +130,7 @@ private fun face(weight: Int) = Font(
 private val Noto = FontFamily(face(400), face(500), face(600), face(700), face(800))
 
 @Composable
-fun PocketsTheme(content: @Composable () -> Unit) {
+fun PocketsTheme(color: AppColor, content: @Composable () -> Unit) = CompositionLocalProvider(LocalPalette provides Palettes.getValue(color)) {
     val p = C
     val base = lightColorScheme()
     val scheme = base.copy(
@@ -175,16 +209,17 @@ fun countUp(target: Long): String {
 
 // ---------- Colour ----------
 
-val PinkBrush = Brush.linearGradient(listOf(Color(0xFFFF7EB3), Color(0xFFD6336C)))
+val AccentBrush: Brush @Composable @ReadOnlyComposable get() = C.brush
 val GreenBrush = Brush.linearGradient(listOf(Color(0xFF4CC47A), Color(0xFF1F7A45)))
-val HeroBrush = Brush.linearGradient(listOf(Color(0xFFFF7EB3), Color(0xFFE64C8A), Color(0xFFC2185B)))
-val PageBrush = Brush.verticalGradient(listOf(Color(0xFFFFEEF5), Color(0xFFFFF8FB), Color.White))
+val HeroBrush: Brush @Composable @ReadOnlyComposable get() = C.hero
+val PageBrush: Brush @Composable @ReadOnlyComposable get() = C.page
 
 /** Light to full colour, for headers and round buttons. */
 fun Hue.brush() = Brush.linearGradient(listOf(lerp(solid, Color.White, 0.38f), solid))
 
-/** A soft pink glow under cards and buttons. */
-fun Modifier.soft(shape: Shape, elevation: Dp = 6.dp, glow: Color = Color(0xFFD6336C)) =
+/** A soft glow in the main colour under cards and buttons. */
+@Composable @ReadOnlyComposable
+fun Modifier.soft(shape: Shape, elevation: Dp = 6.dp, glow: Color = C.accent) =
     shadow(elevation, shape, clip = false, ambientColor = glow.copy(alpha = 0.25f), spotColor = glow.copy(alpha = 0.3f))
 
 // ---------- Surfaces and controls ----------
@@ -205,7 +240,7 @@ fun BigButton(text: String, enabled: Boolean = true, modifier: Modifier = Modifi
     Box(
         modifier.fillMaxWidth().heightIn(min = 56.dp)
             .then(if (enabled) Modifier.soft(shape, 8.dp, if (green) C.good else C.accent) else Modifier).clip(shape)
-            .then(if (enabled) Modifier.background(if (green) GreenBrush else PinkBrush) else Modifier.background(C.track))
+            .then(if (enabled) Modifier.background(if (green) GreenBrush else AccentBrush) else Modifier.background(C.track))
             .clickable(enabled, role = Role.Button, onClick = onClick),
         Alignment.Center,
     ) { T(text, 17.sp, 800, if (enabled) Color.White else C.muted, maxLines = 1) }
@@ -245,7 +280,7 @@ fun RoundAction(icon: ImageVector, label: String, brush: Brush, glow: Color, onC
     T(label, 14.sp, 700, modifier = Modifier.padding(top = 4.dp), maxLines = 1)
 }
 
-/** A small white pill, pink when [on]. */
+/** A small white pill, in the main colour when [on]. */
 @Composable
 fun SmallChip(text: String, icon: ImageVector? = null, on: Boolean = false, name: String? = null, onClick: () -> Unit) {
     val shape = CircleShape

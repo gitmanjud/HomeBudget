@@ -68,7 +68,7 @@ private fun DrawScope.sparkle(x: Float, y: Float, r: Float) {
     }, Color.White.copy(alpha = 0.85f))
 }
 
-/** The deep pink card with the princess. [bar] shows how much is left, 0 to 1. */
+/** The coloured card with the princess. [bar] shows how much is left, 0 to 1. */
 @Composable
 fun PrincessCard(label: String, amount: Long, bar: Float? = null) {
     val shape = RoundedCornerShape(30.dp)
@@ -117,7 +117,7 @@ fun HomeScreen(
                 T("${s.current.labelDate.format(Month)} · " + tr(if (days == 1) "{} day left" else "{} days left", days), 14.sp, color = C.muted)
                 Title("Home Budget")
             }
-            Box(Modifier.soft(CircleShape, 6.dp)) { MicButton(42.dp, "Speak") { listen(hint) } }
+            Box(Modifier.soft(CircleShape, 6.dp)) { MicButton(42.dp, "Speak") { if (s.voiceTargets().isEmpty()) onMessage("Add a pocket first") else listen(hint) } }
             Spacer(Modifier.width(10.dp))
             CircleButton(Icons.Rounded.Notifications, "Reminders", tint = C.accent, onClick = onReminders)
             Spacer(Modifier.width(10.dp))
@@ -346,7 +346,7 @@ fun PocketScreen(
         }
         Row(Modifier.fillMaxWidth().offset(y = (-38).dp), Arrangement.spacedBy(36.dp, Alignment.CenterHorizontally)) {
             RoundAction(Icons.Rounded.Add, tr("Add"), GreenBrush, C.good) { onMoney(true) }
-            RoundAction(Icons.Rounded.Remove, tr("Take out"), PinkBrush, C.accent) { onMoney(false) }
+            RoundAction(Icons.Rounded.Remove, tr("Take out"), AccentBrush, C.accent) { onMoney(false) }
         }
         // Newest first: expenses, transfers and money added or taken out by hand.
         fun dayOf(row: Any) = when (row) { is Expense -> row.day; is Transfer -> row.day; else -> (row as MoneyEntry).day }
@@ -383,7 +383,7 @@ fun PocketScreen(
         Spacer(Modifier.height(8.dp))
     }
     if (editing) PocketDialog(
-        st.pocket, isNew = false, canRemove = s.pockets.size > 1, hasSpending = st.spent > 0,
+        st.pocket, isNew = false, canRemove = true, hasSpending = st.spent > 0,
         onDismiss = { editing = false }, onRemove = { editing = false; onRemove() }, rule = s.settings.leftover, boxes = s.boxes,
     ) { editing = false; onSave(it) }
     if (moving) MoveDialog(s, id, { moving = false }) { from, amount -> moving = false; onMove(from, amount) }
